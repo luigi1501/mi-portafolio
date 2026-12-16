@@ -1,3 +1,4 @@
+require("dotenv").config();
 var createError = require("http-errors");
 var express = require("express");
 var path = require("path");
@@ -5,6 +6,7 @@ var cookieParser = require("cookie-parser");
 var logger = require("morgan");
 
 var indexRouter = require("./routes/index");
+var contactRouter = require("./routes/contact");
 
 var app = express();
 
@@ -91,6 +93,7 @@ app.use(function (req, res, next) {
 });
 
 app.use("/", indexRouter);
+app.use("/api/contact", contactRouter);
 
 // Manejo de errores 404
 app.use(function (req, res, next) {

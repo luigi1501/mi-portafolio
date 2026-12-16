@@ -10,8 +10,17 @@
     <!-- Contenedor de Mensajes de Estado (Éxito/Error) -->
     <div id="statusMessage" class="alert hidden"></div>
 
-    <!-- El FORMULARIO - Envío manejado por JavaScript -->
+    <!-- El FORMULARIO - Envío manejado por JavaScript hacia /api/contact -->
     <form id="contactForm" class="contact-form">
+        <input
+            type="text"
+            id="website"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+            style="position:absolute;left:-9999px;opacity:0;height:0;width:0;pointer-events:none;"
+        />
         <div class="form-group">
             <label for="from_name" data-i18n="contact.label-name">Nombre Completo</label>
             <input
@@ -53,7 +62,7 @@
     </form>
 </section>
 
-<!-- 2. JAVASCRIPT DE ENVÍO DE EMAILJS -->
+<!-- 2. JAVASCRIPT DE ENVÍO DE CONTACTO (NODEMAILER API) -->
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const form = document.getElementById('contactForm');
@@ -70,39 +79,54 @@
             messageInput.addEventListener('input', autoExpand);
         }
 
-        form.addEventListener('submit', function (event) {
+        form.addEventListener('submit', async function (event) {
             event.preventDefault();
 
             // Deshabilitar botón y limpiar mensajes
             submitButton.disabled = true;
             submitButton.textContent = window.t ? window.t('contact.sending') : 'Enviando...';
             statusMessage.textContent = '';
-            statusMessage.className = 'alert hidden'; 
+            statusMessage.className = 'alert hidden';
 
-            // Parámetros del servicio EmailJS
-            const serviceID = "service_akz9jkw"; 
-            const templateID = "template_6cq3ak2";
-            
-            emailjs.sendForm(serviceID, templateID, form)
-                .then(function() {
-                    // Éxito:
-                    const msg = window.t ? window.t('contact.success-msg') : '¡Mensaje Enviado! Te contactaré pronto.';
-                    statusMessage.innerHTML = '<strong>' + msg + '</strong>';
-                    statusMessage.classList.add('alert-success');
-                    form.reset(); // Limpiar el formulario
-                }, function(error) {
-                    // Error:
-                    console.error('EmailJS Error:', error);
-                    const errMsg = window.t ? window.t('contact.error-msg') : 'Error al Enviar: Intenta más tarde.';
-                    statusMessage.innerHTML = '<strong>' + errMsg + '</strong>';
-                    statusMessage.classList.add('alert-error');
-                })
-                .finally(function() {
-                    // Habilitar botón de nuevo
-                    submitButton.disabled = false;
-                    submitButton.textContent = window.t ? window.t('contact.btn-send') : 'Enviar Mensaje';
-                    statusMessage.classList.remove('hidden');
+            const payload = {
+                from_name: document.getElementById('from_name').value,
+                from_email: document.getElementById('from_email').value,
+                message: document.getElementById('message').value,
+                website: document.getElementById('website') ? document.getElementById('website').value : ''
+            };
+
+            try {
+                const response = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
                 });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok || !data.ok) {
+                    throw new Error(data.error || 'Error al enviar el correo');
+                }
+
+                const msg = window.t ? window.t('contact.success-msg') : '¡Mensaje Enviado! Te contactaré pronto.';
+                statusMessage.innerHTML = '<strong>' + msg + '</strong>';
+                statusMessage.classList.add('alert-success');
+                form.reset();
+                if (messageInput) {
+                    messageInput.style.height = '';
+                }
+            } catch (error) {
+                console.error('Contact Form Error:', error);
+                const errMsg = window.t ? window.t('contact.error-msg') : 'Error al Enviar: Intenta más tarde.';
+                statusMessage.innerHTML = '<strong>' + errMsg + '</strong>';
+                statusMessage.classList.add('alert-error');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = window.t ? window.t('contact.btn-send') : 'Enviar Mensaje';
+                statusMessage.classList.remove('hidden');
+            }
         });
     });
 </script>
