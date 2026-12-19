@@ -98,6 +98,7 @@ const translations = {
     "contact.sending":            "Enviando...",
     "contact.success-msg":        "¡Mensaje Enviado! Te contactaré pronto.",
     "contact.error-msg":          "Error al Enviar: Intenta más tarde.",
+    "contact.rate-limit-msg":     "Has enviado varios mensajes seguidos. Espera unos minutos e intenta de nuevo.",
 
     // FOOTER
     "footer.rights":      "Todos los derechos reservados.",
@@ -199,6 +200,7 @@ const translations = {
     "contact.sending":            "Sending...",
     "contact.success-msg":        "Message Sent! I'll get back to you soon.",
     "contact.error-msg":          "Send Error: Please try again later.",
+    "contact.rate-limit-msg":     "Too many attempts. Please wait a few minutes and try again.",
 
     // FOOTER
     "footer.rights":      "All rights reserved.",

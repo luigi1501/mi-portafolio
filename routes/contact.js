@@ -4,6 +4,39 @@ const nodemailer = require("nodemailer");
 const router = express.Router();
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutos
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const rateLimitStore = new Map();
+
+function getClientIp(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.ip || (req.socket && req.socket.remoteAddress) || "unknown";
+}
+
+function checkRateLimit(ip, now) {
+  for (const [key, entry] of rateLimitStore.entries()) {
+    if (now >= entry.resetAt) {
+      rateLimitStore.delete(key);
+    }
+  }
+
+  const existing = rateLimitStore.get(ip);
+  if (!existing || now >= existing.resetAt) {
+    rateLimitStore.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true };
+  }
+
+  if (existing.count >= RATE_LIMIT_MAX_REQUESTS) {
+    const retryAfterSec = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+
+  existing.count += 1;
+  return { allowed: true };
+}
 
 function sanitizeHeaderValue(value) {
   return String(value || "").replace(/[\r\n]+/g, " ").trim();
@@ -202,8 +235,20 @@ function buildContactEmailHtml({ fromName, fromEmail, message, sentAt }) {
 
 router.post("/", async (req, res) => {
   try {
+    const clientIp = getClientIp(req);
+    const rateCheck = checkRateLimit(clientIp, Date.now());
+    if (!rateCheck.allowed) {
+      res.set("Retry-After", String(rateCheck.retryAfterSec));
+      return res.status(429).json({
+        ok: false,
+        code: "RATE_LIMIT",
+        error: "Demasiados intentos. Espera unos minutos antes de volver a enviar.",
+      });
+    }
+
     // Honeypot anti-spam: si viene relleno, responder éxito silencioso sin enviar correo
     if (req.body && req.body.website) {
+      console.warn("Contact API honeypot triggered from IP:", clientIp);
       return res.json({ ok: true });
     }
 

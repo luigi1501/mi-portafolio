@@ -68,6 +68,7 @@ mi-portafolio/
 │   │   ├── menu.js            # Navegación responsiva y ScrollSpy
 │   │   ├── modal.js           # Lógica de modales de proyectos y visor de CV
 │   │   ├── scroll-velocity.js # Motor de animaciones según velocidad de scroll
+│   │   ├── tech-icons.js      # Helper compartido de íconos de tecnologías (Node + navegador)
 │   │   └── theme.js           # Gestión de persistencia de modo claro / oscuro
 │   └── stylesheets/
 │       └── style.css          # Hoja de estilos global y sistema Neomórfico
@@ -103,7 +104,7 @@ mi-portafolio/
    ```bash
    pnpm install
    ```
-   *(También compatible con `npm install`.)*
+   *(El proyecto utiliza `pnpm` y `pnpm-lock.yaml` como gestor de paquetes único.)*
 
 3. **Configuración de Variables de Entorno:**
    Crea un archivo `.env` en la raíz a partir de `.env.example` y configura tu cuenta de Gmail con una **Contraseña de aplicación**:

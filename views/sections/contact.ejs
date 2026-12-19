@@ -107,7 +107,9 @@
                 const data = await response.json().catch(() => ({}));
 
                 if (!response.ok || !data.ok) {
-                    throw new Error(data.error || 'Error al enviar el correo');
+                    const err = new Error(data.error || 'Error al enviar el correo');
+                    err.code = data.code || (response.status === 429 ? 'RATE_LIMIT' : 'SEND_ERROR');
+                    throw err;
                 }
 
                 const msg = window.t ? window.t('contact.success-msg') : '¡Mensaje Enviado! Te contactaré pronto.';
@@ -119,7 +121,11 @@
                 }
             } catch (error) {
                 console.error('Contact Form Error:', error);
-                const errMsg = window.t ? window.t('contact.error-msg') : 'Error al Enviar: Intenta más tarde.';
+                const errKey = error && error.code === 'RATE_LIMIT' ? 'contact.rate-limit-msg' : 'contact.error-msg';
+                const errFallback = error && error.code === 'RATE_LIMIT'
+                    ? 'Has enviado varios mensajes seguidos. Espera unos minutos e intenta de nuevo.'
+                    : 'Error al Enviar: Intenta más tarde.';
+                const errMsg = window.t ? window.t(errKey) : errFallback;
                 statusMessage.innerHTML = '<strong>' + errMsg + '</strong>';
                 statusMessage.classList.add('alert-error');
             } finally {
